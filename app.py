@@ -13,8 +13,12 @@ from pathlib import Path
 from urllib.parse import parse_qs
 from wsgiref.simple_server import make_server
 
-import psycopg
-from psycopg.rows import dict_row
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:  # Tests for pure logic do not need the database driver.
+    psycopg = None
+    dict_row = None
 
 ROOT = Path(__file__).parent
 CATEGORIES = {"Личное", "Учёба", "Работа"}
@@ -41,6 +45,8 @@ def database_url():
 
 
 def get_connection():
+    if psycopg is None:
+        raise RuntimeError("Установите зависимости командой: pip install -r requirements.txt")
     return psycopg.connect(database_url(), row_factory=dict_row)
 
 
@@ -117,7 +123,7 @@ def validate_task(data, partial=False):
         due = data.get("due_date") or None
         if due:
             try:
-                date.fromisoformat(due)
+                due = date.fromisoformat(due)
             except (TypeError, ValueError):
                 raise ValueError("Срок должен быть корректной датой")
         result["due_date"] = due
@@ -193,7 +199,11 @@ class TaskApp:
         if user_id is None:
             return json_response(start_response, {"error": "Войдите в аккаунт"}, "401 Unauthorized")
         if path == "/api/me" and method == "GET":
-            return json_response(start_response, {"username": "admin"})
+            with get_connection() as conn:
+                user = conn.execute("SELECT username FROM users WHERE id = %s", (user_id,)).fetchone()
+            if user is None:
+                return json_response(start_response, {"error": "Пользователь не найден"}, "401 Unauthorized")
+            return json_response(start_response, user)
         if path == "/api/stats" and method == "GET":
             return self.stats(user_id, start_response)
         if path == "/api/tasks" and method == "GET":
@@ -220,6 +230,8 @@ class TaskApp:
     def login(self, environ, start_response):
         try:
             data = read_json(environ)
+            if not isinstance(data, dict):
+                raise ValueError("Ожидается объект с именем пользователя и паролем")
         except ValueError as exc:
             return json_response(start_response, {"error": str(exc)}, "400 Bad Request")
         username = str(data.get("username", "")).strip()
