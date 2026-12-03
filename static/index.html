@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>Дела — планировщик задач</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main id="login-view" class="login-screen" hidden>
+    <section class="login-card">
+      <div class="brand-mark">д.</div>
+      <p class="eyebrow">ВАШ СПОКОЙНЫЙ ПЛАН</p>
+      <h1>С возвращением</h1>
+      <p class="muted">Войдите, чтобы продолжить работу со своими задачами.</p>
+      <form id="login-form" class="stack-form">
+        <label>Имя пользователя<input name="username" autocomplete="username" value="admin" required></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" placeholder="Введите пароль" required></label>
+        <p id="login-error" class="form-error" role="alert"></p>
+        <button class="button primary full" type="submit">Войти в аккаунт <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="login-hint">Демо-доступ: <strong>admin</strong> / <strong>qwerty</strong></p>
+    </section>
+  </main>
+
+  <div id="app-view" class="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Дела — главная"><span class="brand-mark">д.</span><span>дела<span class="brand-period">.</span></span></a>
+      <div class="workspace-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <nav class="side-nav" aria-label="Фильтры задач">
+        <button class="nav-item active" data-status="all"><span class="nav-icon">▦</span>Все задачи<span class="nav-count" id="nav-total">0</span></button>
+        <button class="nav-item" data-status="active"><span class="nav-icon">◷</span>Активные<span class="nav-count" id="nav-active">0</span></button>
+        <button class="nav-item" data-status="completed"><span class="nav-icon">✓</span>Выполненные</button>
+      </nav>
+      <div class="sidebar-divider"></div>
+      <div class="workspace-label category-label">КАТЕГОРИИ <span>+</span></div>
+      <div class="category-list">
+        <button class="category-link" data-category="Личное"><i class="category-dot personal"></i>Личное</button>
+        <button class="category-link" data-category="Учёба"><i class="category-dot study"></i>Учёба</button>
+        <button class="category-link" data-category="Работа"><i class="category-dot work"></i>Работа</button>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="avatar" id="user-avatar">A</div>
+        <div class="user-meta"><strong id="user-name">admin</strong><span>Личный аккаунт</span></div>
+        <button class="icon-button logout-button" id="logout-button" title="Выйти" aria-label="Выйти">↗</button>
+      </div>
+    </aside>
+
+    <section class="main-panel">
+      <header class="topbar">
+        <div class="breadcrumb">Моё пространство <span>/</span> <strong>Задачи</strong></div>
+        <div class="top-actions"><span class="today-label" id="today-label"></span><button class="button primary add-button" id="add-task">＋ <span>Новая задача</span></button></div>
+      </header>
+      <main class="content">
+        <div class="page-heading"><div><p class="eyebrow">ПОНЕДЕЛЬНИК, 12 МАЯ</p><h1>Мои задачи<span class="heading-spark">✳</span></h1><p class="muted">Спокойный план — больше пространства для важного.</p></div></div>
+        <section class="stats-grid" aria-label="Сводка задач">
+          <article class="stat-card total-card"><div class="stat-top"><span>Всего задач</span><span class="stat-icon violet">▦</span></div><div class="stat-value" id="stat-total">0</div><div class="stat-foot">в вашем списке</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Активные</span><span class="stat-icon blue">◷</span></div><div class="stat-value" id="stat-active">0</div><div class="stat-foot">ещё впереди</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Просрочено</span><span class="stat-icon coral">⌁</span></div><div class="stat-value" id="stat-overdue">0</div><div class="stat-foot">требуют внимания</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Выполнено</span><span class="stat-icon green">✓</span></div><div class="stat-value" id="stat-completed">0</div><div class="stat-foot">отличная работа!</div></article>
+        </section>
+
+        <section class="task-section">
+          <div class="section-heading"><div><h2>Список задач</h2><p class="muted">Всё важное — в одном месте</p></div><button class="button soft add-button" id="add-task-secondary">＋ Добавить задачу</button></div>
+          <div class="toolbar">
+            <label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Найти задачу..." autocomplete="off"><kbd>/</kbd></label>
+            <label class="select-wrap"><span class="sr-only">Статус</span><select id="status-filter"><option value="all">Все статусы</option><option value="active">Активные</option><option value="completed">Выполненные</option></select></label>
+            <label class="select-wrap"><span class="sr-only">Категория</span><select id="category-filter"><option value="">Все категории</option><option>Личное</option><option>Учёба</option><option>Работа</option></select></label>
+          </div>
+          <div id="task-list" class="task-list" aria-live="polite"></div>
+          <div id="empty-state" class="empty-state" hidden><div class="empty-illustration">✳</div><h3>Здесь пока пусто</h3><p class="muted">Добавьте первую задачу — и пусть дела идут легче.</p><button class="button primary add-button">＋ Создать задачу</button></div>
+        </section>
+      </main>
+    </section>
+  </div>
+
+  <dialog id="task-dialog" class="task-dialog">
+    <form id="task-form" method="dialog">
+      <div class="dialog-header"><div><p class="eyebrow">ВАШ ПЛАН</p><h2 id="dialog-title">Новая задача</h2></div><button class="icon-button close-dialog" type="button" aria-label="Закрыть">×</button></div>
+      <input type="hidden" name="id">
+      <label>Название задачи<input name="title" maxlength="160" placeholder="Например, подготовить презентацию" required></label>
+      <label>Описание <span class="optional">необязательно</span><textarea name="description" rows="3" maxlength="4000" placeholder="Добавьте детали или заметку"></textarea></label>
+      <div class="form-row"><label>Категория<select name="category"><option>Личное</option><option>Учёба</option><option>Работа</option></select></label><label>Приоритет<select name="priority"><option value="низкий">Низкий</option><option value="обычный" selected>Обычный</option><option value="высокий">Высокий</option></select></label></div>
+      <label>Срок выполнения<input name="due_date" type="date"></label>
+      <p id="task-error" class="form-error" role="alert"></p>
+      <div class="dialog-actions"><button class="button soft close-dialog" type="button">Отмена</button><button class="button primary" type="submit">Сохранить задачу <span>→</span></button></div>
+    </form>
+  </dialog>
+  <script src="/app.js" defer></script>
+</body>
+</html>
