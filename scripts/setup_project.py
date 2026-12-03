@@ -66,15 +66,17 @@ def ensure_postgres(port):
         )
 
 
-def psql_admin(sql, variables):
-    base = ["psql", "-X", "-v", "ON_ERROR_STOP=1"]
+def psql_admin(sql, variables, show_output=True):
+    options = ["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1"]
+    variable_args = []
     for key, value in variables.items():
-        base.extend(["-v", f"{key}={value}"])
+        variable_args.extend(["-v", f"{key}={value}"])
     admin_url = os.environ.get("PG_ADMIN_URL")
     candidates = []
     if admin_url:
-        candidates.append(["psql", "-X", "-v", "ON_ERROR_STOP=1", *base[4:], admin_url])
+        candidates.append(["psql", *options, *variable_args, admin_url])
     else:
+        base = ["psql", *options, *variable_args]
         candidates.append(base)
         if getpass.getuser() != "postgres" and shutil.which("sudo"):
             candidates.append(["sudo", "-u", "postgres", *base])
@@ -84,12 +86,54 @@ def psql_admin(sql, variables):
     for command in candidates:
         result = subprocess.run(command + ["-f", "-"], cwd=ROOT, input=sql, text=True, capture_output=True)
         if result.returncode == 0:
-            if result.stdout.strip():
-                print(result.stdout.strip())
-            return
+            output = result.stdout.strip()
+            if output and show_output:
+                print(output)
+            return output
         errors.append(result.stderr.strip())
     message = next((error for error in reversed(errors) if error), "Не удалось подключиться к PostgreSQL с правами администратора.")
     raise SystemExit(message + "\nЕсли нужен другой администратор, задайте PG_ADMIN_URL и повторите запуск.")
+
+
+def configure_password_auth(values):
+    db_name = values["TASK_MANAGER_DB_NAME"]
+    db_user = values["TASK_MANAGER_DB_USER"]
+    hba_path = psql_admin("SHOW hba_file;\n", {}, show_output=False)
+    if not hba_path:
+        raise SystemExit("Не удалось определить путь к pg_hba.conf.")
+    update_script = '''from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+name, user = sys.argv[2:4]
+start = "# >>> task-manager password authentication >>>"
+end = "# <<< task-manager password authentication <<<"
+content = path.read_text(encoding="utf-8")
+lines = content.splitlines()
+if start in lines and end in lines:
+    left, right = lines.index(start), lines.index(end)
+    if right < left:
+        raise SystemExit("Некорректный блок task-manager в pg_hba.conf")
+    del lines[left:right + 1]
+block = [start,
+         f"host {name} {user} 127.0.0.1/32 scram-sha-256",
+         f"host {name} {user} ::1/128 scram-sha-256",
+         end]
+path.write_text("\\n".join(block + lines) + "\\n", encoding="utf-8")
+'''
+    command = [sys.executable, "-c", update_script, hba_path, db_name, db_user]
+    if getpass.getuser() == "postgres":
+        elevated = command
+    elif shutil.which("sudo"):
+        elevated = ["sudo", "-u", "postgres", *command]
+    elif os.geteuid() == 0 and shutil.which("runuser"):
+        elevated = ["runuser", "-u", "postgres", "--", *command]
+    else:
+        raise SystemExit("Для обновления pg_hba.conf нужен sudo-доступ пользователя postgres.")
+    try:
+        subprocess.run(elevated, cwd=ROOT, check=True)
+    except subprocess.CalledProcessError as exc:
+        raise SystemExit("Не удалось добавить правило парольной авторизации в pg_hba.conf.") from exc
+    psql_admin("SELECT pg_reload_conf();\n", {}, show_output=False)
 
 
 def provision_database(values):
@@ -134,6 +178,8 @@ def main():
     ensure_postgres(db_port)
     print("Создаю пользователя PostgreSQL и базу данных (повторный запуск безопасен)...")
     provision_database(values)
+    print("Настраиваю парольное подключение только для базы и пользователя приложения...")
+    configure_password_auth(values)
     write_env(values)
 
     venv_python = ROOT / ".venv" / "bin" / "python"
