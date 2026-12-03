@@ -116,7 +116,7 @@ def initialize_database():
 
 def validate_task(data, partial=False):
     if not isinstance(data, dict):
-        raise ValueError("Ожидается объект задачи")
+        raise TypeError("Ожидается объект задачи")
     result = {}
     if not partial or "title" in data:
         title = str(data.get("title", "")).strip()
@@ -247,8 +247,8 @@ class TaskApp:
         try:
             data = read_json(environ)
             if not isinstance(data, dict):
-                raise ValueError("Ожидается объект с именем пользователя и паролем")
-        except ValueError as exc:
+                raise TypeError("Ожидается объект с именем пользователя и паролем")
+        except (TypeError, ValueError) as exc:
             return json_response(start_response, {"error": str(exc)}, "400 Bad Request")
         username = str(data.get("username", "")).strip()
         password = str(data.get("password", ""))
@@ -300,7 +300,7 @@ class TaskApp:
     def create_task(self, user_id, environ, start_response):
         try:
             task = validate_task(read_json(environ))
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             return json_response(start_response, {"error": str(exc)}, "400 Bad Request")
         with get_connection() as conn:
             row = conn.execute("""
@@ -313,7 +313,7 @@ class TaskApp:
     def update_task(self, user_id, task_id, environ, start_response):
         try:
             changes = validate_task(read_json(environ), partial=True)
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             return json_response(start_response, {"error": str(exc)}, "400 Bad Request")
         if not changes:
             return json_response(start_response, {"error": "Нет изменений"}, "400 Bad Request")

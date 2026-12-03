@@ -8,8 +8,8 @@ import secrets
 import shutil
 import subprocess
 import sys
-from urllib.parse import quote
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV_PATH = ROOT / ".env"
@@ -52,14 +52,14 @@ def ensure_postgres(port):
             "для вашей ОС, затем повторите ./scripts/setup.sh. Создавать базу вручную не нужно."
         )
     check = ["pg_isready", "-h", "localhost", "-p", port]
-    if subprocess.run(check, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+    if subprocess.run(check, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
         return
     if shutil.which("systemctl"):
         service = ["systemctl", "start", "postgresql"]
         if os.geteuid() != 0 and shutil.which("sudo"):
             service = ["sudo", *service]
-        subprocess.run(service, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if subprocess.run(check, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+        subprocess.run(service, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if subprocess.run(check, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
         raise SystemExit(
             "PostgreSQL установлен, но сервер не отвечает на localhost:" + port + ". "
             "Запустите службу PostgreSQL и повторите ./scripts/setup.sh."
@@ -84,7 +84,7 @@ def psql_admin(sql, variables, show_output=True):
             candidates.append(["runuser", "-u", "postgres", "--", *base])
     errors = []
     for command in candidates:
-        result = subprocess.run(command + ["-f", "-"], cwd=ROOT, input=sql, text=True, capture_output=True)
+        result = subprocess.run(command + ["-f", "-"], check=False, cwd=ROOT, input=sql, text=True, capture_output=True)
         if result.returncode == 0:
             output = result.stdout.strip()
             if output and show_output:
