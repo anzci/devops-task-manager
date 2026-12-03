@@ -3,13 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7fb">
+  <meta name="theme-color" content="#f4f6fb">
   <title>Дела — планировщик задач</title>
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('task-theme') || 'light'; }
+    catch (_) { document.documentElement.dataset.theme = 'light'; }
+  </script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <main id="login-view" class="login-screen" hidden>
     <section class="login-card">
+      <button class="theme-button login-theme" type="button" data-theme-toggle aria-label="Включить тёмную тему" title="Включить тёмную тему" aria-pressed="false">☾</button>
       <div class="brand-mark">д.</div>
       <p class="eyebrow">ВАШ СПОКОЙНЫЙ ПЛАН</p>
       <h1>С возвращением</h1>
@@ -50,7 +55,7 @@
     <section class="main-panel">
       <header class="topbar">
         <div class="breadcrumb">Моё пространство <span>/</span> <strong>Задачи</strong></div>
-        <div class="top-actions"><span class="today-label" id="today-label"></span><button class="button primary add-button" id="add-task">＋ <span>Новая задача</span></button></div>
+        <div class="top-actions"><span class="today-label" id="today-label"></span><button class="theme-button" type="button" data-theme-toggle aria-label="Включить тёмную тему" title="Включить тёмную тему" aria-pressed="false">☾</button><button class="button primary add-button" id="add-task">＋ <span>Новая задача</span></button></div>
       </header>
       <main class="content">
         <div class="page-heading"><div><p class="eyebrow">ПОНЕДЕЛЬНИК, 12 МАЯ</p><h1>Мои задачи<span class="heading-spark">✳</span></h1><p class="muted">Спокойный план — больше пространства для важного.</p></div></div>

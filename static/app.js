@@ -22,6 +22,29 @@ async function api(url, options = {}) {
   return data;
 }
 
+function applyTheme(theme) {
+  const activeTheme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = activeTheme;
+  const dark = activeTheme === 'dark';
+  document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+    button.textContent = dark ? '☀' : '☾';
+    const label = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+    button.setAttribute('aria-label', label);
+    button.setAttribute('title', label);
+    button.setAttribute('aria-pressed', String(dark));
+  });
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#11141d' : '#f4f6fb';
+}
+
+document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(nextTheme);
+    try { localStorage.setItem('task-theme', nextTheme); } catch (_) { /* Theme remains active for this page. */ }
+  });
+});
+applyTheme(document.documentElement.dataset.theme || 'light');
+
 function showLogin() {
   appView.hidden = true;
   loginView.hidden = false;
@@ -86,7 +109,7 @@ function renderTasks() {
     const priorityClass = task.priority === 'высокий' ? 'high' : task.priority === 'низкий' ? 'low' : '';
     return `<article class="task-card ${overdue ? 'is-overdue' : ''} ${task.completed ? 'is-completed' : ''}" data-id="${task.id}">
       <input class="task-check" type="checkbox" aria-label="Отметить выполненной" ${task.completed ? 'checked' : ''}>
-      <div class="task-main"><div class="task-title-row"><h3 class="task-title">${escapeHtml(task.title)}</h3>${task.completed ? '<span class="tag" style="background:#eaf8f1;color:#52a181">Готово</span>' : ''}</div>
+      <div class="task-main"><div class="task-title-row"><h3 class="task-title">${escapeHtml(task.title)}</h3>${task.completed ? '<span class="tag done">Готово</span>' : ''}</div>
       ${task.description ? `<p class="task-description">${escapeHtml(task.description)}</p>` : ''}
       <div class="task-meta"><span class="tag ${categoryClass}">${escapeHtml(task.category)}</span><span class="priority ${priorityClass}">${escapeHtml(task.priority[0].toUpperCase() + task.priority.slice(1))} приоритет</span>${task.due_date ? `<span class="due-date ${overdue ? 'overdue' : ''}">${overdue ? 'Просрочено · ' : 'Срок · '}${formatDate(task.due_date)}</span>` : ''}</div></div>
       <div class="task-actions"><button type="button" class="edit-task" aria-label="Редактировать задачу" title="Редактировать">✎</button><button type="button" class="delete delete-task" aria-label="Удалить задачу" title="Удалить">×</button></div>
@@ -204,6 +227,7 @@ document.querySelectorAll('.nav-item').forEach((button) => button.addEventListen
 document.querySelectorAll('.category-link').forEach((button) => button.addEventListener('click', () => {
   state.category = state.category === button.dataset.category ? '' : button.dataset.category;
   $('#category-filter').value = state.category;
+  document.querySelectorAll('.category-link').forEach((item) => item.classList.toggle('active', item.dataset.category === state.category));
   refresh();
 }));
 $('#status-filter').addEventListener('change', (event) => {
@@ -211,7 +235,11 @@ $('#status-filter').addEventListener('change', (event) => {
   document.querySelectorAll('.nav-item').forEach((item) => item.classList.toggle('active', item.dataset.status === state.status));
   refresh();
 });
-$('#category-filter').addEventListener('change', (event) => { state.category = event.target.value; refresh(); });
+$('#category-filter').addEventListener('change', (event) => {
+  state.category = event.target.value;
+  document.querySelectorAll('.category-link').forEach((item) => item.classList.toggle('active', item.dataset.category === state.category));
+  refresh();
+});
 $('#search-input').addEventListener('input', (event) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => { state.search = event.target.value.trim(); refresh(); }, 180);
