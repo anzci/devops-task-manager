@@ -4,11 +4,13 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import secrets
 import time
 from datetime import date
 from http import cookies
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from urllib.parse import parse_qs
 from wsgiref.simple_server import make_server
@@ -21,6 +23,20 @@ except ImportError:  # Tests for pure logic do not need the database driver.
     dict_row = None
 
 ROOT = Path(__file__).parent
+
+auth_logger = logging.getLogger("task_manager.auth")
+auth_logger.setLevel(logging.INFO)
+auth_logger.propagate = False
+if not auth_logger.handlers:
+    auth_handler = RotatingFileHandler(
+        ROOT / "auth.log",
+        maxBytes=25 * 1024 * 1024,
+        backupCount=3,
+        encoding="utf-8",
+    )
+    auth_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    auth_logger.addHandler(auth_handler)
+
 CATEGORIES = {"Личное", "Учёба", "Работа"}
 PRIORITIES = {"низкий", "обычный", "высокий"}
 STATUSES = {"active", "completed", "all"}
@@ -239,7 +255,9 @@ class TaskApp:
         with get_connection() as conn:
             user = conn.execute("SELECT id, username, password_hash FROM users WHERE username = %s", (username,)).fetchone()
         if not user or not verify_password(password, user["password_hash"]):
+            auth_logger.warning("Неудачная попытка входа: пользователь=%r", username)
             return json_response(start_response, {"error": "Неверное имя пользователя или пароль"}, "401 Unauthorized")
+        auth_logger.info("Успешный вход: пользователь=%r", user["username"])
         token = session_token(user["id"])
         cookie = f"{COOKIE_NAME}={token}; Path=/; Max-Age={SESSION_TTL}; HttpOnly; SameSite=Lax"
         return json_response(start_response, {"username": user["username"]}, headers=[("Set-Cookie", cookie)])

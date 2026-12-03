@@ -1,4 +1,42 @@
+# Local secrets and environment
 .env
+.env.*
+!.env.example
+
+# Python environments, bytecode and build output
+.venv/
+venv/
 __pycache__/
 *.py[cod]
-.venv/
+*.egg-info/
+build/
+dist/
+
+# Logs and runtime files
+*.log
+*.log.*
+auth.log*
+logs/
+*.pid
+
+# Local database files and backups (PostgreSQL itself stays outside the repo)
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.backup
+*.bak
+*.sql.gz
+backups/
+
+# Test and tool caches
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Editor and OS files
+.idea/
+.DS_Store
+Thumbs.db
